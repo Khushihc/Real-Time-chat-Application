@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Register</title>
+</head>
+<body>
+  <h2>Create account</h2>
+  <form id="registerForm">
+    <input type="text" id="username" placeholder="Username" required><br>
+    <input type="password" id="password" placeholder="Password" required><br>
+    <button type="submit">Register</button>
+  </form>
+  <p>Already have an account? <a href="login.html">Login</a></p>
+
+  <script>
+    const API_URL = "http://localhost:5000/api/auth/register"; // ✅ point to backend
+
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+
+        // ✅ check if server returned JSON
+        const data = await res.json();
+
+        if (!res.ok) {
+          alert("❌ Error: " + data.error);
+          return;
+        }
+
+        alert("✅ " + data.message);
+        // Redirect to login page
+        window.location.href = "login.html";
+      } catch (err) {
+        console.error(err);
+        alert("⚠ Something went wrong: " + err.message);
+      }
+    });
+  </script>
+</body>
+</html>

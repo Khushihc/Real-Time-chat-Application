@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Chat Room</title>
+</head>
+<body>
+  <h2>Chat Room</h2>
+
+  <!-- Exit button -->
+  <button id="exitBtn">Exit Chat Room</button>
+  <br><br>
+
+  <!-- Room input -->
+  <input id="room" type="text" placeholder="Enter room id" />
+  <button id="joinRoomBtn">Join Room</button>
+  <br><br>
+
+  <!-- Message input -->
+  <input id="message" type="text" placeholder="Type message..." />
+  <button id="sendBtn">Send</button>
+
+  <!-- Messages -->
+  <div id="messages"></div>
+
+  <!-- ✅ Socket.io client -->
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script>
+    const socket = io("http://localhost:5000");  // backend port
+
+    // Exit Chat Room -> go back to index.html
+    document.getElementById("exitBtn").addEventListener("click", () => {
+      window.location.href = "index.html";
+    });
+
+    // Join Room
+    document.getElementById("joinRoomBtn").addEventListener("click", () => {
+      const room = document.getElementById("room").value;
+      if (!room) return alert("Enter a room first!");
+      socket.emit("join_room", room);
+      console.log("✅ Joined room:", room);
+    });
+
+    // Send Message
+    document.getElementById("sendBtn").addEventListener("click", () => {
+      const message = document.getElementById("message").value;
+      const room = document.getElementById("room").value;
+      if (!room) return alert("Join a room first!");
+      socket.emit("send_message", { room, message });
+      console.log("📩 Sent:", message);
+    });
+
+    // Receive Message
+    socket.on("receive_message", (data) => {
+      const div = document.createElement("div");
+      div.textContent = data.message;
+      document.getElementById("messages").appendChild(div);
+    });
+  </script>
+</body>
+</html>

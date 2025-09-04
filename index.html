@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Chat App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      margin: 0;
+    }
+    header {
+      background: #007bff;
+      color: white;
+      padding: 1rem;
+      font-size: 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header div {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    header button {
+      background: #28a745;
+      border: none;
+      padding: 0.5rem 1rem;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    header button#logoutBtn {
+      background: #dc3545;
+    }
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      border-bottom: 1px solid #ccc;
+      background: white;
+    }
+    .message {
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 5px;
+    }
+    .me {
+      background: #d1e7dd;
+      text-align: right;
+    }
+    .other {
+      background: #f8d7da;
+      text-align: left;
+    }
+    form {
+      display: flex;
+      padding: 0.5rem;
+      background: #f1f1f1;
+    }
+    input {
+      flex: 1;
+      padding: 0.7rem;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    button {
+      padding: 0.7rem 1rem;
+      margin-left: 0.5rem;
+      border: none;
+      background: #28a745;
+      color: white;
+      font-weight: bold;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #218838;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>💬 Chat App</div>
+    <div>
+      <button id="chatRoomBtn">Chat Rooms</button>
+      <button id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <div id="chat-box"></div>
+
+  <form id="chatForm">
+    <input type="text" id="messageInput" placeholder="Type your message..." required>
+    <button type="submit">Send</button>
+  </form>
+
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script>
+    // ✅ Define token & username at the very top
+    const token = localStorage.getItem("token");
+    const username = localStorage.getItem("username") || "Guest";
+
+    const chatBox = document.getElementById("chat-box");
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("messageInput");
+
+    // ✅ Helper: Render message
+    function renderMessage(data) {
+      const div = document.createElement("div");
+      div.classList.add("message");
+      div.classList.add(data.username === username ? "me" : "other");
+      div.textContent = `${data.username}: ${data.message}`;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // ✅ Fetch old messages
+    async function loadMessages() {
+      try {
+        const res = await fetch("http://localhost:5000/api/messages/room/general", {
+          headers:` { Authorization: Bearer ${token} }`
+        });
+        if (!res.ok) throw new Error("Failed to fetch messages");
+        const messages = await res.json();
+        messages.forEach(msg => renderMessage(msg));
+      } catch (err) {
+        console.error("Error loading messages:", err);
+      }
+    }
+
+    // ✅ Socket.IO connection
+    const socket = io("http://localhost:5000");
+
+    // Join default room
+    socket.emit("join_room", "general");
+
+    // Handle incoming messages
+    socket.on("receive_message", (data) => {
+      renderMessage(data);
+    });
+
+    // Send message
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const message = messageInput.value.trim();
+      if (!message) return;
+
+      const data = { room: "general", username, message };
+      socket.emit("send_message", data);
+      messageInput.value = "";
+    });
+
+    // ✅ Logout
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem("token");
+      localStorage.removeItem("username");
+      window.location.href = "login.html";
+    });
+
+    // ✅ Redirect to chat rooms
+    document.getElementById("chatRoomBtn").addEventListener("click", () => {
+      window.location.href = "chat.html";
+    });
+
+    // ✅ On load
+    loadMessages();
+  </script>
+</body>
+</html>

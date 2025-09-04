@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login</title>
+</head>
+<body>
+  <h2>Login</h2>
+  <form id="loginForm">
+    <input type="text" id="username" placeholder="Username" required><br>
+    <input type="password" id="password" placeholder="Password" required><br>
+    <button type="submit">Login</button>
+  </form>
+  <p>Don't have an account? <a href="register.html">Register</a></p>
+
+  <script>
+    const API_URL = "http://localhost:5000/api/auth/login"; // ✅ backend login route
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          alert("❌ Error: " + data.error);
+          return;
+        }
+
+        alert("✅ Login successful!");
+        // Save token and username for future requests
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("username", username);  // ✅ store username
+
+        // Redirect to chat page (or dashboard)
+        window.location.href = "index.html";
+      } catch (err) {
+        console.error(err);
+        alert("⚠ Something went wrong: " + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
